@@ -41,6 +41,7 @@ Both post types support titles, editor content, featured images, and custom fiel
 | `branch_address` | Branch location/address |
 | `branch_phone` | Branch contact number |
 | `branch_opening_hours` | Branch operating hours |
+| `branch_manager_email` | Branch manager's email address for booking notifications |
 
 **Doctor Fields**
 
@@ -118,7 +119,7 @@ The `single-clinic_doctor.php` template displays:
 - Assigned clinic branch with a link to its detail page
 - **Book an Appointment** button
 
-The booking button links to the WordPress page with the `book-appointment` slug.
+The booking button links to the WordPress booking page with the `book-an-appointment` slug.
 
 ### Responsive Design
 
@@ -143,6 +144,81 @@ The child theme contains:
 
 ---
 
+## Booking System
+
+The plugin provides a front-end appointment booking form through a WordPress shortcode.
+
+### Booking Form Shortcode
+
+Use the following shortcode on a WordPress page:
+
+`[clinic_booking_form doctor_id="76"]`
+
+Replace `76` with the ID of the doctor for whom the appointment form should be displayed.
+
+The booking form collects:
+
+- Patient full name
+- Email address
+- Phone number
+- Appointment date
+- Appointment time
+
+### Booking Validation
+
+The booking submission process includes:
+
+- WordPress nonce verification.
+- Required field validation.
+- Email address and phone number validation.
+- Verification that the selected doctor exists and is published.
+- Verification of the doctor's assigned branch.
+- Appointment date and time validation.
+- Prevention of appointments in the past.
+- Duplicate slot checking to prevent double booking.
+
+### Booking Database
+
+Booking records are stored in a custom database table:
+
+`wp_clinic_bookings`
+
+The table stores:
+
+- Booking ID
+- Doctor ID
+- Branch ID
+- Patient name
+- Patient email
+- Patient phone
+- Appointment date
+- Appointment time
+- Booking status
+- Creation timestamp
+
+A unique database key on doctor ID, appointment date, and appointment time helps prevent duplicate bookings for the same doctor and time slot.
+
+### Confirmation Emails
+
+After a booking is successfully saved, the system attempts to send confirmation emails to:
+
+1. The patient, using the submitted email address.
+2. The branch manager, using the `branch_manager_email` field configured for the assigned branch.
+
+The email contains booking information, including the booking ID, patient details, doctor, branch, appointment date, and time.
+
+The system uses WordPress `wp_mail()`. Successful acceptance by `wp_mail()` does not independently guarantee inbox delivery; a properly configured mail service or SMTP setup may be needed.
+
+### Booking Implementation File
+
+The booking functionality is implemented in:
+
+`includes/booking.php`
+
+**Current limitation:** Short-notice branch closure handling has not yet been implemented.
+
+---
+
 ## Plugin Structure
 
 ```text
@@ -157,7 +233,8 @@ multi-branch-clinic-booking/
 ├── includes/
 │   ├── post-types.php
 │   ├── custom-fields.php
-│   └── seed-data.php
+│   ├── seed-data.php
+│   └── booking.php
 │
 ├── multi-branch-clinic-booking.php
 ├── DECISION_LOG.md
@@ -170,6 +247,7 @@ multi-branch-clinic-booking/
 - `includes/post-types.php` – Registers Branch and Doctor custom post types.
 - `includes/custom-fields.php` – Registers native custom fields, meta boxes, and save functionality.
 - `includes/seed-data.php` – Generates demo branches and doctors.
+- `includes/booking.php` – Handles the booking form, validation, database storage, and confirmation email attempts.
 - `child-theme/` – Contains the front-end child theme templates and styles.
 - `DECISION_LOG.md` – Documents the custom field implementation decision.
 
@@ -182,4 +260,5 @@ multi-branch-clinic-booking/
 - MySQL
 - Native WordPress Custom Post Types
 - Native WordPress Custom Fields
+- WordPress Shortcodes
 - Git and GitHub
