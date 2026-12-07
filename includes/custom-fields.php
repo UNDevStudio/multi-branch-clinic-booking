@@ -1,3 +1,4 @@
+
 <?php
 /**
  * Native custom fields for Branch and Doctor post types.
@@ -55,6 +56,20 @@ function mcbc_register_custom_fields() {
             },
         )
     );
+
+    register_post_meta(
+        'clinic_branch',
+        'branch_manager_email',
+        array(
+            'type'              => 'string',
+            'single'            => true,
+            'show_in_rest'      => true,
+            'sanitize_callback' => 'sanitize_email',
+            'auth_callback'     => function ( $allowed, $meta_key, $post_id ) {
+                return current_user_can( 'edit_post', $post_id );
+            },
+        )
+    );
 }
 add_action( 'init', 'mcbc_register_custom_fields' );
 
@@ -95,9 +110,10 @@ function mcbc_branch_meta_box_callback( $post ) {
         'mcbc_custom_fields_nonce'
     );
 
-    $address = get_post_meta( $post->ID, 'branch_address', true );
-    $phone   = get_post_meta( $post->ID, 'branch_phone', true );
-    $hours   = get_post_meta( $post->ID, 'branch_opening_hours', true );
+    $address       = get_post_meta( $post->ID, 'branch_address', true );
+    $phone         = get_post_meta( $post->ID, 'branch_phone', true );
+    $hours         = get_post_meta( $post->ID, 'branch_opening_hours', true );
+    $manager_email = get_post_meta( $post->ID, 'branch_manager_email', true );
     ?>
 
     <p>
@@ -124,6 +140,15 @@ function mcbc_branch_meta_box_callback( $post ) {
             id="branch_opening_hours"
             name="branch_opening_hours"
             value="<?php echo esc_attr( $hours ); ?>"
+            class="widefat">
+    </p>
+
+    <p>
+        <label for="branch_manager_email"><strong>Branch Manager Email</strong></label>
+        <input type="email"
+            id="branch_manager_email"
+            name="branch_manager_email"
+            value="<?php echo esc_attr( $manager_email ); ?>"
             class="widefat">
     </p>
 
@@ -258,6 +283,27 @@ function mcbc_save_custom_fields( $post_id ) {
         }
     }
 
+    // Save and validate branch manager email.
+    if (
+        'clinic_branch' === $post_type &&
+        isset( $_POST['branch_manager_email'] )
+    ) {
+        $manager_email = sanitize_email(
+            wp_unslash( $_POST['branch_manager_email'] )
+        );
+
+        if ( empty( $manager_email ) ) {
+            delete_post_meta( $post_id, 'branch_manager_email' );
+        } elseif ( is_email( $manager_email ) ) {
+            update_post_meta(
+                $post_id,
+                'branch_manager_email',
+                $manager_email
+            );
+        }
+    }
+
+    // Save doctor's assigned branch.
     if (
         'clinic_doctor' === $post_type &&
         isset( $_POST['doctor_branch_id'] )

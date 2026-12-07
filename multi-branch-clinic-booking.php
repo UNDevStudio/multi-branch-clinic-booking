@@ -19,3 +19,6 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/custom-fields.php';
 
 // Load demo seed data functionality.
 require_once plugin_dir_path( __FILE__ ) . 'includes/seed-data.php';
+
+// Load appointment booking functionality.
+require_once plugin_dir_path( __FILE__ ) . 'includes/booking.php';
